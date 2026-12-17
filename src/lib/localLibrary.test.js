@@ -3,6 +3,7 @@ import {
   LIBRARY_STORAGE_KEY,
   clearHistoryItems,
   emptyLibrary,
+  getStorage,
   loadLibrary,
   markWatchedItem,
   normalizeRow,
@@ -60,6 +61,46 @@ describe('loadLibrary / saveLibrary', () => {
     }
     expect(loadLibrary(broken)).toEqual(emptyLibrary())
     expect(saveLibrary(broken, emptyLibrary())).toBe(false)
+  })
+
+  it('rejeita entradas estruturalmente inválidas', () => {
+    const base = emptyLibrary()
+    const cases = [
+      { favorites: [null] },
+      { favorites: [{}] },
+      { favorites: [{ media_id: 550, media_type: 'movie' }] },
+      { favorites: [{ media_id: 550, media_type: 'book', title: 'X' }] },
+      { watchlist: [{ media_id: 550, media_type: 'movie', title: 'X', status: 'maybe' }] },
+      { ratings: [{ media_id: 550, media_type: 'movie', title: 'X', stars: '5' }] },
+      { history: [42] },
+    ]
+    for (const patch of cases) {
+      const raw = JSON.stringify({ ...base, ...patch })
+      expect(loadLibrary(memoryStorage({ [LIBRARY_STORAGE_KEY]: raw }))).toEqual(emptyLibrary())
+    }
+  })
+
+  it('limita o histórico carregado a 30 itens', () => {
+    const history = Array.from({ length: 31 }, (_, i) => ({
+      media_id: i + 1,
+      media_type: 'movie',
+      title: `Filme ${i + 1}`,
+    }))
+    const raw = JSON.stringify({ ...emptyLibrary(), history })
+    const loaded = loadLibrary(memoryStorage({ [LIBRARY_STORAGE_KEY]: raw }))
+    expect(loaded.history).toHaveLength(30)
+    expect(loaded.history[0].media_id).toBe(1)
+  })
+
+  it('getStorage devolve null quando o acesso ao storage lança erro', () => {
+    const blocked = {
+      get localStorage() {
+        throw new Error('blocked')
+      },
+    }
+    expect(getStorage(blocked)).toBeNull()
+    const storage = memoryStorage()
+    expect(getStorage({ localStorage: storage })).toBe(storage)
   })
 })
 
@@ -125,6 +166,19 @@ describe('rateItem', () => {
     })
     expect(state.watchlist).toHaveLength(1)
     expect(state.watchlist[0].status).toBe('watched')
+  })
+
+  it('avaliar um título que estava em quero assistir troca para assistido sem duplicar', () => {
+    const want = setWatchStatusItem(emptyLibrary(), movie, 'want', NOW)
+    const state = rateItem(want.state, movie, 4, LATER)
+    expect(state.watchlist).toHaveLength(1)
+    expect(state.watchlist[0]).toMatchObject({
+      media_id: 550,
+      status: 'watched',
+      created_at: NOW,
+      updated_at: LATER,
+    })
+    expect(state.ratings).toHaveLength(1)
   })
 })
 

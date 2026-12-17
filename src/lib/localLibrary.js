@@ -2,11 +2,42 @@ export const LIBRARY_STORAGE_KEY = 'whatwatch:library:v1'
 
 const LIBRARY_KEYS = ['favorites', 'watchlist', 'ratings', 'history']
 
+const isRowObject = (row) =>
+  Boolean(row) && typeof row === 'object' && !Array.isArray(row)
+
+const hasIdentity = (row) =>
+  isRowObject(row) &&
+  typeof row.media_id === 'number' &&
+  Number.isFinite(row.media_id) &&
+  (row.media_type === 'movie' || row.media_type === 'tv') &&
+  typeof row.title === 'string'
+
+const isValidFavorite = (row) => hasIdentity(row)
+
+const isValidWatchlist = (row) =>
+  hasIdentity(row) && (row.status === 'want' || row.status === 'watched')
+
+const isValidRating = (row) =>
+  hasIdentity(row) &&
+  typeof row.stars === 'number' &&
+  Number.isFinite(row.stars)
+
+const isValidHistory = (row) => hasIdentity(row)
+
 export function emptyLibrary() {
   return { favorites: [], watchlist: [], ratings: [], history: [] }
 }
 
+export function getStorage(source) {
+  try {
+    return source?.localStorage ?? null
+  } catch {
+    return null
+  }
+}
+
 export function loadLibrary(storage) {
+  if (!storage) return emptyLibrary()
   try {
     const raw = storage.getItem(LIBRARY_STORAGE_KEY)
     if (!raw) return emptyLibrary()
@@ -14,14 +45,20 @@ export function loadLibrary(storage) {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return emptyLibrary()
     }
-    if (!LIBRARY_KEYS.every((key) => Array.isArray(parsed[key]))) {
+    if (
+      !LIBRARY_KEYS.every((key) => Array.isArray(parsed[key])) ||
+      !parsed.favorites.every(isValidFavorite) ||
+      !parsed.watchlist.every(isValidWatchlist) ||
+      !parsed.ratings.every(isValidRating) ||
+      !parsed.history.every(isValidHistory)
+    ) {
       return emptyLibrary()
     }
     return {
       favorites: [...parsed.favorites],
       watchlist: [...parsed.watchlist],
       ratings: [...parsed.ratings],
-      history: [...parsed.history],
+      history: [...parsed.history].slice(0, 30),
     }
   } catch {
     return emptyLibrary()
@@ -29,6 +66,7 @@ export function loadLibrary(storage) {
 }
 
 export function saveLibrary(storage, state) {
+  if (!storage) return false
   try {
     storage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(state))
     return true

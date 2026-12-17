@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   LIBRARY_STORAGE_KEY,
   clearHistoryItems,
+  getStorage,
   loadLibrary,
   markWatchedItem,
   normalizeRow,
@@ -22,17 +23,17 @@ import {
  * Sem login/servidor: os dados vivem apenas neste navegador.
  */
 export function useLibrary() {
-  const [library, setLibrary] = useState(() => loadLibrary(window.localStorage))
+  const [library, setLibrary] = useState(() => loadLibrary(getStorage(window)))
 
   useEffect(() => {
-    saveLibrary(window.localStorage, library)
+    saveLibrary(getStorage(window), library)
   }, [library])
 
   // Reflete mudanças feitas em outra aba do mesmo navegador.
   useEffect(() => {
     const onStorage = (event) => {
       if (event.key === LIBRARY_STORAGE_KEY) {
-        setLibrary(loadLibrary(window.localStorage))
+        setLibrary(loadLibrary(getStorage(window)))
       }
     }
     window.addEventListener('storage', onStorage)
