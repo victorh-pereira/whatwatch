@@ -17,9 +17,11 @@ function ScrollToTop() {
   return null
 }
 
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '')
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <LibraryProvider>
         <DetailModalProvider>
           <ScrollToTop />
