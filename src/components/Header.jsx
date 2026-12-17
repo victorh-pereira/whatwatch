@@ -1,8 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import SearchBar from './SearchBar'
-import AuthModal from './AuthModal'
-import { useAuth } from '../context/AuthContext'
 
 /**
  * Cabeçalho fixo no topo.
@@ -11,10 +9,7 @@ import { useAuth } from '../context/AuthContext'
 export default function Header() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [authOpen, setAuthOpen] = useState(false)
-  const { isAuthenticated, user, signOut } = useAuth()
   const location = useLocation()
-  const navigate = useNavigate()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -27,15 +22,6 @@ export default function Header() {
   useEffect(() => {
     setMenuOpen(false)
   }, [location.pathname])
-
-  const handleSignOut = useCallback(async () => {
-    try {
-      await signOut()
-      navigate('/')
-    } catch {
-      /* silencioso */
-    }
-  }, [signOut, navigate])
 
   const navLinkClass = ({ isActive }) =>
     `text-sm font-medium transition-colors hover:text-ww-text ${
@@ -77,38 +63,6 @@ export default function Header() {
             <SearchBar />
           </div>
 
-          {isAuthenticated ? (
-            <div className="relative">
-              <button
-                onClick={() => setMenuOpen((v) => !v)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-ww-red text-sm font-bold text-white transition hover:bg-ww-red-dark"
-                aria-label="Menu do usuário"
-              >
-                {user?.email?.[0]?.toUpperCase() || 'U'}
-              </button>
-              {menuOpen && (
-                <div className="ww-fade-in absolute right-0 mt-2 w-56 rounded-lg border border-ww-border bg-ww-surface p-2 shadow-2xl">
-                  <p className="truncate px-3 py-2 text-xs text-ww-muted">
-                    {user?.email}
-                  </p>
-                  <button
-                    onClick={handleSignOut}
-                    className="w-full rounded-md px-3 py-2 text-left text-sm text-ww-text transition hover:bg-ww-surface-2"
-                  >
-                    Sair da conta
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <button
-              onClick={() => setAuthOpen(true)}
-              className="rounded-md bg-ww-red px-4 py-2 text-sm font-semibold text-white transition hover:bg-ww-red-dark"
-            >
-              Entrar
-            </button>
-          )}
-
           {/* Hambúrguer mobile */}
           <button
             onClick={() => setMenuOpen((v) => !v)}
@@ -138,8 +92,6 @@ export default function Header() {
           </div>
         </nav>
       )}
-
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </header>
   )
 }

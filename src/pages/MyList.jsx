@@ -3,16 +3,13 @@ import { useLibraryContext } from '../context/LibraryContext'
 import { useDetailModal } from '../context/DetailModalContext'
 import { img } from '../lib/tmdb'
 import Stars from '../components/Stars'
-import AuthModal from '../components/AuthModal'
 
 /**
  * Minha Biblioteca: favoritos, quero assistir, assistidos, avaliações e histórico.
- * Exige login — visitantes veem um convite para entrar.
+ * Os dados ficam salvos no localStorage deste navegador (sem login).
  */
 export default function MyList() {
   const {
-    isAuthenticated,
-    loading,
     favorites,
     ratings,
     history,
@@ -23,28 +20,6 @@ export default function MyList() {
   } = useLibraryContext()
   const { openDetails } = useDetailModal()
   const [tab, setTab] = useState('favorites')
-  const [authOpen, setAuthOpen] = useState(false)
-
-  if (!isAuthenticated) {
-    return (
-      <div className="mx-auto flex max-w-md flex-col items-center px-4 pb-16 pt-32 text-center">
-        <span className="text-5xl">🎬</span>
-        <h1 className="mt-4 text-2xl font-black">Sua lista espera por você</h1>
-        <p className="mt-2 text-sm leading-relaxed text-ww-muted">
-          Entre na sua conta para salvar seus filmes e séries favoritos, montar
-          sua lista de "quero assistir", marcar o que já assistiu e acompanhar
-          suas avaliações.
-        </p>
-        <button
-          onClick={() => setAuthOpen(true)}
-          className="mt-6 rounded-lg bg-ww-red px-8 py-3 font-bold text-white transition hover:bg-ww-red-dark"
-        >
-          Entrar / Criar conta
-        </button>
-        <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
-      </div>
-    )
-  }
 
   const wantItems = watchlist.filter((w) => w.status === 'want')
   const watchedItems = watchlist.filter((w) => w.status === 'watched')
@@ -71,6 +46,12 @@ export default function MyList() {
   return (
     <div className="mx-auto max-w-[1600px] px-4 pb-16 pt-24 sm:px-6">
       <h1 className="text-2xl font-black sm:text-3xl">Minha Biblioteca</h1>
+
+      <p className="mt-4 rounded-lg border border-ww-border bg-ww-surface px-4 py-3 text-xs text-ww-muted">
+        💾 Sua biblioteca fica salva somente neste navegador e aparelho. Ela não
+        sincroniza entre dispositivos e é apagada se você limpar os dados do
+        navegador.
+      </p>
 
       {/* Abas */}
       <div className="mt-5 flex flex-wrap gap-2">
@@ -100,23 +81,13 @@ export default function MyList() {
       {/* Nota sobre o histórico */}
       {tab === 'history' && (
         <p className="mt-4 rounded-lg border border-ww-border bg-ww-surface px-4 py-3 text-xs text-ww-muted">
-          💡 O histórico guarda apenas as visualizações da sua sessão atual. Ele
-          é reiniciado a cada novo login e apagado ao sair da conta — seus
-          favoritos, listas e avaliações continuam salvos.
+          💡 O histórico guarda suas últimas 30 visualizações. Use "Limpar
+          histórico" para apagá-lo.
         </p>
       )}
 
       {/* Conteúdo */}
-      {loading ? (
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i}>
-              <div className="ww-skeleton aspect-[2/3]" />
-              <div className="ww-skeleton mt-2 h-4 w-3/4" />
-            </div>
-          ))}
-        </div>
-      ) : items.length === 0 ? (
+      {items.length === 0 ? (
         <div className="py-20 text-center text-ww-muted">
           {tab === 'favorites' && 'Nenhum favorito ainda. Abra um título e clique em "Favoritar".'}
           {tab === 'want' && 'Sua lista de "quero assistir" está vazia. Abra um título e clique em "Quero assistir".'}

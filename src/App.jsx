@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
-import { AuthProvider } from './context/AuthContext'
 import { DetailModalProvider } from './context/DetailModalContext'
 import { LibraryProvider } from './context/LibraryContext'
 import Header from './components/Header'
@@ -21,24 +20,22 @@ function ScrollToTop() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <LibraryProvider>
-          <DetailModalProvider>
-            <ScrollToTop />
-            <div className="flex min-h-screen flex-col bg-ww-bg text-ww-text">
-              <Header />
-              <main className="flex-1">
-                <Routes>
-                  <Route path="/" element={<Home />} />
-                  <Route path="/busca" element={<Search />} />
-                  <Route path="/minha-biblioteca" element={<MyList />} />
-                </Routes>
-              </main>
-              <Footer />
-            </div>
-          </DetailModalProvider>
-        </LibraryProvider>
-      </AuthProvider>
+      <LibraryProvider>
+        <DetailModalProvider>
+          <ScrollToTop />
+          <div className="flex min-h-screen flex-col bg-ww-bg text-ww-text">
+            <Header />
+            <main className="flex-1">
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/busca" element={<Search />} />
+                <Route path="/minha-biblioteca" element={<MyList />} />
+              </Routes>
+            </main>
+            <Footer />
+          </div>
+        </DetailModalProvider>
+      </LibraryProvider>
     </BrowserRouter>
   )
 }

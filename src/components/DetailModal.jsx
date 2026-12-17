@@ -13,7 +13,6 @@ import {
 import { useLibraryContext } from '../context/LibraryContext'
 import { useDetailModal } from '../context/DetailModalContext'
 import Stars from './Stars'
-import AuthModal from './AuthModal'
 
 /**
  * Modal de detalhes completo:
@@ -27,11 +26,9 @@ export default function DetailModal({ mediaType, id, autoplay = false, onClose }
   const [playing, setPlaying] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [authOpen, setAuthOpen] = useState(false)
   const [favFeedback, setFavFeedback] = useState(null)
 
   const {
-    isAuthenticated,
     isFavorite,
     toggleFavorite,
     getStars,
@@ -60,7 +57,7 @@ export default function DetailModal({ mediaType, id, autoplay = false, onClose }
         // Abre já reproduzindo o trailer quando veio de "Assistir trailer"
         if (autoplay && t?.key) setPlaying(true)
 
-        // Histórico automático ao abrir os detalhes (usuário logado)
+        // Histórico automático ao abrir os detalhes
         recordView({
           id: data.id,
           media_type: mediaType,
@@ -103,10 +100,6 @@ export default function DetailModal({ mediaType, id, autoplay = false, onClose }
   /* ---------------- ações ---------------- */
   const handleFavorite = useCallback(async () => {
     if (!details) return
-    if (!isAuthenticated) {
-      setAuthOpen(true)
-      return
-    }
     const result = await toggleFavorite({
       id: details.id,
       media_type: mediaType,
@@ -116,19 +109,13 @@ export default function DetailModal({ mediaType, id, autoplay = false, onClose }
       vote_average: details.vote_average,
       release_date: details.release_date || details.first_air_date,
     })
-    if (!result?.needsAuth) {
-      setFavFeedback(result?.added ? 'Adicionado aos Favoritos ✓' : 'Removido dos Favoritos')
-      setTimeout(() => setFavFeedback(null), 2000)
-    }
-  }, [details, mediaType, isAuthenticated, toggleFavorite])
+    setFavFeedback(result?.added ? 'Adicionado aos Favoritos ✓' : 'Removido dos Favoritos')
+    setTimeout(() => setFavFeedback(null), 2000)
+  }, [details, mediaType, toggleFavorite])
 
   const handleRate = useCallback(
     async (stars) => {
       if (!details) return
-      if (!isAuthenticated) {
-        setAuthOpen(true)
-        return
-      }
       await setRating(
         {
           id: details.id,
@@ -141,17 +128,13 @@ export default function DetailModal({ mediaType, id, autoplay = false, onClose }
         stars
       )
     },
-    [details, mediaType, isAuthenticated, setRating]
+    [details, mediaType, setRating]
   )
 
   /** Quero assistir / Assistido */
   const handleWatch = useCallback(
     async (status) => {
       if (!details) return
-      if (!isAuthenticated) {
-        setAuthOpen(true)
-        return
-      }
       await setWatchStatus(
         {
           id: details.id,
@@ -165,7 +148,7 @@ export default function DetailModal({ mediaType, id, autoplay = false, onClose }
         status
       )
     },
-    [details, mediaType, isAuthenticated, setWatchStatus]
+    [details, mediaType, setWatchStatus]
   )
 
   /* ---------------- render ---------------- */
@@ -363,16 +346,10 @@ export default function DetailModal({ mediaType, id, autoplay = false, onClose }
               <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-ww-border bg-ww-bg/60 p-3">
                 <span className="text-sm text-ww-muted">Sua nota:</span>
                 <Stars value={currentStars} onChange={handleRate} interactive size={24} />
-                {!isAuthenticated ? (
-                  <span className="text-xs text-ww-muted">
-                    (faça login para avaliar)
+                {currentStars > 0 && (
+                  <span className="text-xs text-green-400">
+                    Avaliado → marcado como assistido
                   </span>
-                ) : (
-                  currentStars > 0 && (
-                    <span className="text-xs text-green-400">
-                      Avaliado → marcado como assistido
-                    </span>
-                  )
                 )}
               </div>
 
@@ -506,8 +483,6 @@ export default function DetailModal({ mediaType, id, autoplay = false, onClose }
           </>
         )}
       </div>
-
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   )
 }

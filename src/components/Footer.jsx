@@ -18,6 +18,9 @@ export default function Footer() {
         . Este produto não é endossado ou certificado pela TMDB.
       </p>
       <p className="mt-1 text-xs text-ww-muted">
+        Sua biblioteca fica salva apenas neste navegador.
+      </p>
+      <p className="mt-1 text-xs text-ww-muted">
         © {new Date().getFullYear()} WhatWatch — Feito com ❤️ para cinéfilos.
       </p>
     </footer>
